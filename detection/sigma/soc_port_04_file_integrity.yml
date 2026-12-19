@@ -1,0 +1,12 @@
+title: TPT SOC-PORT-04 - Rapid File Rename/Modification in Navis or Canary Directories
+id: 8b1f4c2a-91d3-4f88-a7c2-000000000004
+status: production
+level: critical
+logsource:
+  category: file_change
+  product: windows
+detection:
+  selection_navis:
+    TargetFilename|contains: ['\Navis\N4\conf\', '\EDI\staging\', '\Canary_Decoy\']
+  condition: selection_navis | count() by ComputerName > 20
+  timeframe: 10s

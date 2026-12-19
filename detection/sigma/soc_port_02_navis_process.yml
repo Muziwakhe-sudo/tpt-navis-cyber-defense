@@ -1,0 +1,13 @@
+title: TPT SOC-PORT-02 - Suspicious Process Execution from Navis App/Web Services
+id: 8b1f4c2a-91d3-4f88-a7c2-000000000002
+status: production
+level: critical
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|endswith: ['\java.exe', '\tomcat.exe', '\nginx.exe', '\w3wp.exe']
+  selection_child:
+    Image|endswith: ['\powershell.exe', '\pwsh.exe', '\cmd.exe', '\certutil.exe', '\vssadmin.exe', '\wbadmin.exe']
+  condition: selection_parent and selection_child

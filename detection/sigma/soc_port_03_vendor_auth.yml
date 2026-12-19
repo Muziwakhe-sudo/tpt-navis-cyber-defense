@@ -1,0 +1,13 @@
+title: TPT SOC-PORT-03 - Multi-Terminal Authentication Failures
+id: 8b1f4c2a-91d3-4f88-a7c2-000000000003
+status: production
+level: high
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: [4625, 4771]
+    TargetUserName|startswith: ['svc_navis', 'vnd_', 'ext_']
+  condition: selection | count() by TargetUserName > 5
+  timeframe: 5m
