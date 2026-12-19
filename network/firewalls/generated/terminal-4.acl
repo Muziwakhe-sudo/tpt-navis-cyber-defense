@@ -1,0 +1,12 @@
+RULE 100 | DENY  | SRC: 10.4.0.0/16  | DST: 10.1.0.0/16..10.5.0.0/16 | PORT: ANY | LOG: CRITICAL | DESC: Block inter-terminal lateral movement
+RULE 101 | DENY  | SRC: 10.4.0.0/16  | DST: 10.99.0.0.0/16              | PORT: ANY | LOG: CRITICAL | DESC: Preserve Durban independent isolation
+RULE 102 | DENY  | SRC: 172.16.0.0/16   | DST: 10.4.20.0/24            | PORT: TCP 445,3389,5985,5986 | LOG: CRITICAL | DESC: Block Corp IT SMB/RDP/WinRM to Navis (SOC-PORT-01)
+RULE 103 | DENY  | SRC: 172.16.0.0/16   | DST: 10.4.30.0/24            | PORT: ANY | LOG: CRITICAL | DESC: Block all direct Corp IT to OT/Cranes
+RULE 200 | ALLOW | SRC: 10.4.10.0/24 | DST: 10.4.20.0/24 | PORT: TCP 8443 | INSPECT: WAF/API-Schema | LOG: INFO | DESC: Brokered EDI/API gateway calls to Navis N4
+RULE 300 | ALLOW | SRC: 10.4.20.0/24 | DST: 10.4.30.0/24 | PORT: TCP 502,4840 | INSPECT: OT-DPI (Modbus/OPC-UA) | LOG: INFO | DESC: Navis dispatch commands to STS/RTG cranes & reefer monitors
+RULE 301 | DENY  | SRC: 10.4.30.0/24 | DST: ANY             | PORT: ANY          | LOG: HIGH | DESC: OT cannot initiate outbound internet or IT connections
+RULE 400 | ALLOW | SRC: 10.4.40.10/32 | DST: 10.4.20.0/24 | PORT: TCP 22,3389 | INSPECT: PAM-Recorded | LOG: HIGH | DESC: Jump box admin access to Navis (FIDO2 + JIT required)
+RULE 401 | ALLOW | SRC: 10.4.40.10/32 | DST: 10.4.30.0/24 | PORT: TCP 22,3389 | INSPECT: PAM-Recorded | LOG: HIGH | DESC: Jump box admin access to OT engineering workstations
+RULE 500 | ALLOW | SRC: 10.4.50.0/24 | DST: 10.4.20.0/24 | PORT: TCP 1521,5432,2049 | LOG: INFO | DESC: Vault pulls encrypted DB snapshots from Navis
+RULE 501 | DENY  | SRC: 10.4.20.0/24 | DST: 10.4.50.0/24 | PORT: ANY                | LOG: CRITICAL | DESC: Navis cannot push to, connect to, or delete Zone 5 (SOC-PORT-06)
+RULE 999 | DENY  | SRC: ANY | DST: ANY | PORT: ANY | LOG: HIGH | DESC: Zero-Trust implicit drop
