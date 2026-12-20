@@ -1,24 +1,25 @@
-# TPT Navis Cyber Defense
+# TPT Navis Cyber Defense Architecture
 
-Reference cybersecurity architecture, 72-hour incident response runbook, 5-terminal firewall ACLs, Zeek/Sigma detections, and the **Operation Cold Berth** simulation for Transnet Port Terminals (TPT) container terminals running Navis N4.
+Reference cyber defense, network segmentation, detection engineering, and 72-hour incident response architecture modeled for a multi-terminal maritime container port operating **Navis N4 TOS**.
 
-## Key Design Notes
-- **Cell-Based Isolation:** Terminals 1-5 use deterministic `10.<T>.<Z>.0/24` VLAN zones (EDI DMZ, Navis Core, OT/Cranes & Reefers, PAM Bastion, and pull-only WORM Backup Vault) with default-deny east-west blocking.
-- **Durban Independence:** Keeps Durban's separate network tenant (`10.99.0.0/16`) isolated from cross-terminal lateral movement.
-- **Priority Cargo Continuity:** Protects refrigerated containers and pharmaceutical/medical shipments during containment and clean-room rebuilds.
+> **Disclaimer:** Reference architecture and lab portfolio project only; all IP ranges, ACLs, rules, and runbooks are sanitized templates.
 
-## Repository Layout
-- `docs/01-72h-incident-response-runbook.md` - Printable SOC runbook, RACI matrix, escalation tree, and sign-offs
-- `network/firewalls/terminal-ngfw-template.acl` - Source ACL template with `<T>` placeholders
-- `network/firewalls/generated/terminal-{1..5}.acl` - Rendered per-terminal firewall policies
-- `scripts/generate_terminal_acls.py` - Generator script for Terminals 1-5
-- `detection/zeek/tpt_soc_port_01.zeek` - Passive OT/NDR detection for unauthorized Corp IT admin traffic
-- `detection/sigma/soc_port_0{2,3,4}_*.yml` - Process, vendor auth, and file-integrity Sigma rules
-- `simulation/operation-cold-berth.md` - 4-hour Red/Blue/Purple-Team simulation scenario and criteria
+## Repository Structure
 
-## Validation
+- `.github/workflows/validate.yml` — CI checks for ACLs, Sigma YAML, Wazuh XML, and Python
+- `detection/sigma/` — `SOC-PORT-02..04` Sigma rules
+- `detection/zeek/` — Passive network monitor (`SOC-PORT-01`)
+- `docs/01-72h-incident-response-runbook.md` — 72h SOC runbook (RACI, escalation, sign-offs)
+- `network/firewalls/` — NGFW ACL template and generated configs for Terminals 1–5
+- `scripts/generate_terminal_acls.py` — Per-terminal ACL generator
+- `siem/wazuh/tpt_navis_rules.xml` — Custom Wazuh rules (`SOC-PORT-01..04`)
+- `siem/playbooks/auto_triage_alert.py` — Automated triage playbook
+- `simulation/` — Operation Cold Berth drill specs
+
+## Quick Validation
+
 ```bash
 python3 scripts/generate_terminal_acls.py
-grep -c '<T>' network/firewalls/generated/terminal-*.acl
-python3 -c 'import glob, yaml; [yaml.safe_load(open(p, encoding="utf-8")) for p in glob.glob("detection/sigma/*.yml")]; print("Sigma YAML OK")'
-```
+python3 -c "import xml.etree.ElementTree as ET; ET.parse('siem/wazuh/tpt_navis_rules.xml'); print('Wazuh XML OK')"
+python3 siem/playbooks/auto_triage_alert.py SOC-PORT-01
+python3 siem/playbooks/auto_triage_alert.py SOC-PORT-04
