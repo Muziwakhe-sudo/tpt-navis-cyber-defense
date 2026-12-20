@@ -1,0 +1,47 @@
+name: Validate TPT Navis Cyber Defense
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install pyyaml
+
+      - name: Validate Terminal ACL Generator & Placeholders
+        run: |
+          python3 scripts/generate_terminal_acls.py
+          for f in network/firewalls/generated/terminal-*.acl; do
+            count=$(grep -c '<T>' "$f" || true)
+            if [ "$count" -ne 0 ]; then
+              echo "Unreplaced <T> placeholder found in $f"
+              exit 1
+            fi
+          done
+          echo "ACL generation and placeholder checks passed."
+
+      - name: Validate Sigma YAML Rules
+        run: |
+          python3 -c 'import glob, yaml; [yaml.safe_load(open(p, encoding="utf-8")) for p in glob.glob("detection/sigma/*.yml")]; print("Sigma YAML OK")'
+
+      - name: Validate Wazuh XML Rules
+        run: |
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('siem/wazuh/tpt_navis_rules.xml'); print('Wazuh XML OK')"
+
+      - name: Smoke-test SOAR Auto-Triage Playbook
+        run: |
+          python3 siem/playbooks/auto_triage_alert.py SOC-PORT-01
+          python3 siem/playbooks/auto_triage_alert.py SOC-PORT-04
